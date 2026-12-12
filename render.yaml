@@ -1,0 +1,28 @@
+# Render Blueprint: dashboard > New > Blueprint > pick this repository.
+databases:
+  - name: ai-data-analyst-db
+    plan: free
+    region: singapore
+    databaseName: analytics_db
+    user: analytics_admin
+    postgresMajorVersion: "18"
+
+services:
+  - type: web
+    name: ai-data-analyst
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # Setup is safe to repeat: it keeps existing data and writes the limited-role URLs to .env.
+    startCommand: python database/setup.py && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_DATABASE_URL
+        fromDatabase:
+          name: ai-data-analyst-db
+          property: connectionString
+      - key: LLM_API_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false

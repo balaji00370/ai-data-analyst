@@ -2,6 +2,9 @@
 
     python database/setup.py            # first run
     python database/setup.py --reset    # drop and reload the sample tables
+
+Hosted databases: set ADMIN_DATABASE_URL to the provider's connection string. The
+database must already exist, and its user needs permission to create roles.
 """
 import argparse
 import getpass
@@ -12,6 +15,7 @@ from urllib.parse import quote
 
 import psycopg
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -41,12 +45,21 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="drop and reload the sample tables")
     args = parser.parse_args()
 
-    password = os.getenv("PGPASSWORD")
-    if password is None:
-        password = getpass.getpass(f"Password for PostgreSQL user '{args.admin_user}': ")
-    admin = dict(host=args.host, port=args.port, user=args.admin_user, password=password)
+    admin_url = os.getenv("ADMIN_DATABASE_URL")
+    if admin_url:
+        info = conninfo_to_dict(admin_url)
+        args.host, args.port = info["host"], int(info.get("port", 5432))
+        args.database = info["dbname"]
+        admin = dict(host=args.host, port=args.port, user=info["user"], password=info["password"])
+        first_database = args.database
+    else:
+        password = os.getenv("PGPASSWORD")
+        if password is None:
+            password = getpass.getpass(f"Password for PostgreSQL user '{args.admin_user}': ")
+        admin = dict(host=args.host, port=args.port, user=args.admin_user, password=password)
+        first_database = "postgres"
 
-    with psycopg.connect(**admin, dbname="postgres", autocommit=True) as conn:
+    with psycopg.connect(**admin, dbname=first_database, autocommit=True) as conn:
         if not conn.execute("SELECT 1 FROM pg_database WHERE datname=%s", (args.database,)).fetchone():
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(args.database)))
         passwords = {}

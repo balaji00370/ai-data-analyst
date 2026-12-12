@@ -57,7 +57,7 @@ and restart the app.
 Result rows (up to 50) and sample category values are sent to your LLM provider.
 Do not point it at sensitive data without checking the provider's terms.
 
-There is **no login or rate limit**. Add both before putting it on the public internet.
+Set `APP_PASSWORD` before putting it on the public internet. There is **no rate limit** and only that one shared password.
 
 ## Tests
 
@@ -69,6 +69,15 @@ $env:TEST_DATABASE=1; .\.venv\Scripts\python -m pytest  # plus API tests (needs 
 ```
 
 The API tests add a few rows to the query history.
+
+## Render
+
+1. On https://dashboard.render.com choose **New → Blueprint** and pick this repository.
+2. Enter `LLM_API_KEY` and `APP_PASSWORD` when asked, then apply.
+3. Open the service URL. The browser asks for a password: any user name, your `APP_PASSWORD`.
+
+On the free plan the app sleeps after 15 idle minutes (about a minute to wake), and the
+database expires 30 days after it is created.
 
 ## Docker
 

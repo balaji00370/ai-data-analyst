@@ -1,10 +1,13 @@
+import base64
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from functools import lru_cache
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field
@@ -22,6 +25,33 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="AI Data Analyst", lifespan=lifespan)
+
+
+def _password_ok(header: str) -> bool:
+    """Check an HTTP Basic header. Any user name is accepted."""
+    scheme, _, encoded = header.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    try:
+        password = base64.b64decode(encoded, validate=True).split(b":", 1)[1]
+    except (ValueError, IndexError):
+        return False
+    return secrets.compare_digest(password, config.APP_PASSWORD.encode())
+
+
+@app.middleware("http")
+async def require_password(request: Request, call_next):
+    # /healthz stays open so the host can check that the app is up.
+    if (config.APP_PASSWORD and request.url.path != "/healthz"
+            and not _password_ok(request.headers.get("authorization", ""))):
+        return PlainTextResponse("Password required.", 401,
+                                 {"WWW-Authenticate": 'Basic realm="AI Data Analyst"'})
+    return await call_next(request)
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
 
 
 class Previous(BaseModel):
