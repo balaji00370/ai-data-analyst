@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Data Analyst</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Set the theme before first paint to avoid a flash.
+    document.documentElement.dataset.theme = localStorage.theme ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.700A8.400 8.400 0 1 1 21 11.500Z"/><path d="M8.500 11.500h.010M12.500 11.500h.010M16.500 11.500h.010"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.700 3.600 3 8 3s8-1.300 8-3V5M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M2 12h3M19 12h3M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 0 0-6 .500A3 3 0 0 0 4 11a3.500 3.500 0 0 0 2 6 3 3 0 0 0 6 1V5Zm0 0a3 3 0 0 1 6 .500A3 3 0 0 1 20 11a3.500 3.500 0 0 1-2 6 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V9M19 20V4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.700c.600.500 1 1.200 1 2V18h6v-1.300c0-.800.400-1.500 1-2A7 7 0 0 0 12 2Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></symbol>
+</svg>
+
+<nav aria-label="Main">
+  <div class="logo" aria-hidden="true"><svg><use href="#i-code"/></svg></div>
+  <button data-view="ask" class="active"><svg><use href="#i-chat"/></svg><span>Ask</span></button>
+  <button data-view="schema"><svg><use href="#i-db"/></svg><span>Schema</span></button>
+  <button data-view="history"><svg><use href="#i-clock"/></svg><span>History</span></button>
+  <button data-view="settings"><svg><use href="#i-gear"/></svg><span>Settings</span></button>
+  <button id="theme" aria-label="Switch between light and dark"><svg><use href="#i-moon"/></svg><span>Theme</span></button>
+</nav>
+
+<main>
+  <header>
+    <h1>AI Data <span>Analyst</span> <i aria-hidden="true">✦</i></h1>
+    <p>Ask your database questions in <b>plain English</b>.</p>
+  </header>
+
+  <section id="ask" class="view">
+    <ol id="pipeline" aria-label="How it works">
+      <li><svg><use href="#i-chat"/></svg><b>Question</b><small>Ask in natural language</small></li>
+      <li><svg><use href="#i-brain"/></svg><b>AI understands</b><small>Reads your intent</small></li>
+      <li><svg><use href="#i-code"/></svg><b>SQL</b><small>Writes the query</small></li>
+      <li><svg><use href="#i-db"/></svg><b>Database</b><small>Runs it read-only</small></li>
+      <li><svg><use href="#i-chart"/></svg><b>Analysis</b><small>Totals and chart</small></li>
+      <li><svg><use href="#i-bulb"/></svg><b>Insight</b><small>Plain-English answer</small></li>
+    </ol>
+
+    <div class="card">
+      <div class="card-head"><h2>Ask a Question</h2><span class="tag">✦ AI Data Analyst</span></div>
+      <div class="source">
+        <label for="dataset">Data</label>
+        <select id="dataset"><option value="sample">Sample sales data</option></select>
+        <button type="button" id="upload" class="ghost">⬆ Upload CSV / Excel</button>
+        <button type="button" id="remove" class="ghost" hidden>Delete upload</button>
+        <input type="file" id="file" accept=".csv,.tsv,.xlsx" hidden>
+      </div>
+      <div id="preview" hidden>
+        <p id="preview-title"></p>
+        <div class="table-wrap"><table id="preview-table"></table></div>
+        <p class="muted">Check the column types. Once saved, some values and result rows are sent to your AI provider when you ask questions.</p>
+        <button type="button" id="save" class="primary">Save and use</button>
+        <button type="button" id="cancel" class="ghost">Cancel</button>
+      </div>
+      <form id="form">
+        <span class="avatar" aria-hidden="true"><svg><use href="#i-user"/></svg></span>
+        <input id="question" aria-label="Your question" placeholder="Which product generated the most revenue this quarter?" maxlength="500" autocomplete="off" required minlength="3">
+        <button id="send" aria-label="Ask"><svg><use href="#i-send"/></svg></button>
+      </form>
+      <label class="followup"><input type="checkbox" id="followup"> Follow up on the previous question</label>
+      <div id="examples"><span class="muted">Try:</span></div>
+      <p id="status" role="status"></p>
+    </div>
+
+    <div id="loading" class="card" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <div id="result" hidden>
+      <div id="stats" hidden></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Generated SQL</h2>
+          <span><span class="ready">✓ Read-only query</span> <button id="copy" class="ghost">Copy SQL</button></span>
+        </div>
+        <pre><code id="sql"></code></pre>
+        <p id="explanation" class="muted"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Query Result</h2><span><span id="meta" class="muted"></span> <button id="csv" class="ghost">Export CSV</button></span></div>
+        <div id="hero" hidden><span></span><strong></strong></div>
+        <div class="split">
+          <div class="table-wrap"><table id="table"></table></div>
+          <div id="chart-box"><canvas id="chart"></canvas></div>
+        </div>
+      </div>
+      <div class="card insight">
+        <div><h2>✦ Insight</h2><p id="insight"></p></div>
+        <div id="ring" hidden><span id="percent"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="schema" class="view grid" hidden></section>
+  <section id="history" class="view" hidden></section>
+  <section id="settings" class="view" hidden></section>
+</main>
+</body>
+</html>
